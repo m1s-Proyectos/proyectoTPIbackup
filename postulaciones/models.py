@@ -20,3 +20,7 @@ class Postulacion(models.Model):
 
     def __str__(self):
         return f"{self.candidato.usuario.username} → {self.oferta.titulo}"
+
+
+
+

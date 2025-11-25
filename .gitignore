@@ -1,0 +1,53 @@
+# Entornos virtuales
+venv/
+env/
+*.pyc
+__pycache__/
+
+# Archivos de configuración de usuario
+*.sqlite3
+*.log
+*.pot
+*.py[cod]
+*$py.class
+
+# Archivos compilados de Cython
+*.c
+*.so
+
+# Archivos temporales
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Carpetas generadas
+staticfiles/
+media/
+
+# Archivos de IDE
+.vscode/
+.idea/
+*.code-workspace
+
+# Carpetas de compilación
+build/
+dist/
+
+# Archivos de entorno
+.env
+*.env
+
+# Git
+.git/
+
+# Archivos grandes o respaldos
+*.zip
+*.rar
+*.tar
+*.gz
+
+# Django
+local_settings.py

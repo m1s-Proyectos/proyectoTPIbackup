@@ -1,15 +1,27 @@
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
     <div class="container">
         <a class="navbar-brand" href="{% url 'hola_mundo' %}">Bolsa de Trabajo</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
-        <div class="collapse navbar-collapse" id="navbarNav">
+
+        <div class="collapse navbar-collapse justify-content-between" id="navbarNav">
             <ul class="navbar-nav">
                 <li class="nav-item">
-                    <a class="nav-link active" aria-current="page" href="{% url 'hola_mundo' %}">Inicio</a>
+                    <a class="nav-link {% if request.resolver_match.url_name == 'hola_mundo' %}active{% endif %}"
+                       aria-current="page" href="{% url 'hola_mundo' %}">Inicio</a>
                 </li>
             </ul>
+
+            <!-- Enlace al chat a la derecha -->
+            <div class="d-flex">
+                <a href="{% url 'mensajeria:lista_conversaciones' %}" class="btn btn-success btn-lg">
+                💬 Ir al Chat en Vivo
+                </a>
+
+            </div>
         </div>
     </div>
 </nav>

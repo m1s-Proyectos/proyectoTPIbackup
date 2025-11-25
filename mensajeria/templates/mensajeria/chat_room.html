@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'mensajeria/chat.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+
+    <div class="sidebar">
+        <div class="user-profile p-3 mb-3 bg-light rounded shadow-sm text-center">
+            <h5 class="mb-0">{{ request.user.username }}</h5>
+            <small class="text-muted">En línea</small>
+        </div>
+
+        <h4 class="sidebar-title">💬 Conversaciones</h4>
+
+        {% for conv in conversaciones %}
+            {% if conv.usuario1 == request.user %}
+                {% with other=conv.usuario2 %}
+                    <a href="{% url 'mensajeria:chat_con_usuario' other.username %}" class="conversation-item">
+                       {{ other.username }}
+                    </a>
+                {% endwith %}
+            {% else %}
+                {% with other=conv.usuario1 %}
+                    <a href="{% url 'mensajeria:chat_con_usuario' other.username %}" class="conversation-item">
+                       {{ other.username }}
+                    </a>
+                {% endwith %}
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <div class="chat-panel">
+        <div class="chat-header">
+            <strong>{{ otro_usuario.username }}</strong>
+        </div>
+
+        <div id="chat-box" style="height: 350px; overflow-y: auto; border: 1px solid #ddd; padding: 10px;">
+            <p>Cargando mensajes...</p>
+        </div>
+
+        <form id="form-mensaje" class="chat-input">
+            <input type="text" id="texto" placeholder="Escribe un mensaje..." autocomplete="off" required>
+            <button type="submit">Enviar</button>
+        </form>
+    </div>
+</div>
+
+<script>
+const CONVO_ID = {{ conversacion.id }};
+const USUARIO_ACTUAL = "{{ request.user.username|escapejs }}";
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(";").map(c => c.trim());
+        for (const cookie of cookies) {
+            if (cookie.startsWith(name + "=")) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+const CSRF = getCookie("csrftoken");
+
+function renderMensajes(lista) {
+    const box = document.getElementById("chat-box");
+    lista.forEach(m => {
+        if (document.querySelector(`[data-id="${m.id}"]`)) return;
+
+        const soyYo = m.remitente === USUARIO_ACTUAL;
+        const div = document.createElement("div");
+        div.className = soyYo ? "mensaje-yo" : "mensaje-otro";
+        div.dataset.id = m.id;
+
+        const fechaUTC = new Date(m.fecha);
+        let horaFormateada = "";
+        if (!isNaN(fechaUTC.getTime())) {
+            const opciones = { hour: '2-digit', minute: '2-digit', hour12: true };
+            horaFormateada = fechaUTC.toLocaleTimeString([], opciones);
+        }
+
+        div.innerHTML = `
+            <div class="msg-text">${m.texto}</div>
+            <div class="msg-time">${horaFormateada}</div>
+        `;
+        box.appendChild(div);
+    });
+
+    box.scrollTop = box.scrollHeight;
+}
+
+async function cargarMensajes() {
+    try {
+        const res = await fetch(`/mensajeria/ajax/mensajes/${CONVO_ID}/`);
+        if (!res.ok) return;
+        const data = await res.json();
+        renderMensajes(data.mensajes);
+    } catch (err) {
+        console.log("Error cargando mensajes:", err);
+    }
+}
+setInterval(cargarMensajes, 800);
+cargarMensajes();
+
+document.getElementById("form-mensaje").addEventListener("submit", async e => {
+    e.preventDefault();
+    const inp = document.getElementById("texto");
+    const txt = inp.value.trim();
+    if (!txt) return;
+
+    const body = new FormData();
+    body.append("texto", txt);
+
+    try {
+        const res = await fetch(`/mensajeria/ajax/enviar/${CONVO_ID}/`, { method: "POST", body });
+        const data = await res.json();
+        if (data.status === "ok") {
+            inp.value = "";
+            cargarMensajes();
+        }
+    } catch (err) {
+        console.log("Error enviando mensaje:", err);
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<h3>👥 Grupo: {{ grupo.nombre }}</h3>
+<hr>
+
+<div id="grupo-chat" style="height: 350px; overflow-y: auto; border: 1px solid #ddd; padding: 10px;">
+    {% for m in mensajes %}
+        <div>
+            <strong>{{ m.remitente.username }}:</strong>
+            {{ m.texto }}
+            <small class="text-muted">{{ m.fecha_envio|date:"H:i" }}</small>
+        </div>
+    {% endfor %}
+</div>
+
+<form method="POST" action="{% url 'mensajeria:enviar_mensaje_grupo' grupo.id %}" class="mt-3">
+    {% csrf_token %}
+    <div class="input-group">
+        <input type="text" class="form-control" name="texto" placeholder="Escribe un mensaje..." required>
+        <button class="btn btn-primary">Enviar</button>
+    </div>
+</form>
+
+{% endblock %}

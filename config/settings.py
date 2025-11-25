@@ -41,8 +41,10 @@ INSTALLED_APPS = [
     'postulaciones',
     'mensajeria',
     'adminpanel',
-    'core'
-    #'aplicaciones',
+    'core',
+    'aplicaciones',
+
+   
 ]
 
 MIDDLEWARE = [
@@ -74,15 +76,26 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'config.wsgi.application'
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_postgres.core.PostgresChannelLayer",
+        "CONFIG": {
+            "database": "default",
+            "capacity": 1500,
+            "expiry": 60,
+        },
+    },
+}
+
 
 # Database
 DATABASES = {
-    'default': {
+   'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME':  'ProyectoTPI',
+        'NAME': 'ProyectoTPI',
         'USER': 'postgres',
-        'PASSWORD': 'admin',   
+        'PASSWORD': 'admin',
         'HOST': 'localhost',
         'PORT': '5432',
 
@@ -113,10 +126,10 @@ USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = '/static/'
-STATICFILES_DIRS = [
-    BASE_DIR / 'static',
-]
+STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
 # Media files (Uploads)
 MEDIA_URL = '/media/'
@@ -140,5 +153,15 @@ MESSAGE_TAGS = {
 
 # Login/Logout URLs
 LOGIN_URL = 'usuarios:login'
-LOGIN_REDIRECT_URL = 'home'
+LOGIN_URL = '/usuarios/login/'
+LOGIN_REDIRECT_URL = 'hola_mundo'
 LOGOUT_REDIRECT_URL = 'home'
+
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = "laburosv@gmail.com"
+EMAIL_HOST_PASSWORD = "whfe iqpb zeao vqwv"
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD")

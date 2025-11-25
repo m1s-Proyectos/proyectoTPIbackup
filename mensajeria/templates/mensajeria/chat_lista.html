@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<h4 class="mb-0">{{ request.user.username }}</h4>
+<small class="text-muted">Mi perfil</small>
+
+<h2 class="mb-4">📨 Mis conversaciones</h2>
+
+{% if conversaciones %}
+<div class="list-group shadow-sm">
+    {% for conv in conversaciones %}
+        {% if conv.usuario1 == request.user %}
+            {% with otro=conv.usuario2 %}
+                <a href="{% url 'mensajeria:chat_con_usuario' otro.username %}" 
+                   class="list-group-item list-group-item-action">
+                    💬 {{ otro.username }}
+                </a>
+            {% endwith %}
+        {% else %}
+            {% with otro=conv.usuario1 %}
+                <a href="{% url 'mensajeria:chat_con_usuario' otro.username %}" 
+                   class="list-group-item list-group-item-action">
+                    💬 {{ otro.username }}
+                </a>
+            {% endwith %}
+        {% endif %}
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-muted">No tienes conversaciones aún.</p>
+{% endif %}
+
+<hr class="my-4">
+
+<h2 class="mb-3">➕ Crear nuevo grupo</h2>
+
+<form method="POST" action="{% url 'mensajeria:crear_grupo' %}">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label>Nombre del grupo</label>
+        <input class="form-control" name="nombre" required>
+    </div>
+
+    <button class="btn btn-primary">Crear</button>
+</form>
+
+{% if grupos %}
+<h2 class="mb-3 mt-4">📂 Mis grupos de chat</h2>
+<ul class="list-group shadow-sm">
+    {% for grupo in grupos %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+            
+            <span>👥 {{ grupo.nombre }}
+                {% if grupo.oferta %}- {{ grupo.oferta.titulo }}{% endif %}
+            </span>
+
+            <div class="d-flex gap-2">
+
+                <!-- Botón abrir chat -->
+                <a href="{% url 'mensajeria:chat_grupo' grupo.id %}" 
+                   class="btn btn-primary btn-sm">
+                    Abrir chat
+                </a>
+
+                <!-- Botón eliminar grupo -->
+                <form method="POST" action="{% url 'mensajeria:eliminar_grupo' grupo.id %}"
+                      onsubmit="return confirm('¿Seguro que deseas eliminar este grupo?');">
+                    {% csrf_token %}
+                    <button class="btn btn-danger btn-sm">
+                        Eliminar
+                    </button>
+                </form>
+
+            </div>
+
+        </li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+
+<h2 class="mb-4 mt-4">💬 Iniciar nueva conversación</h2>
+
+<ul class="list-group shadow-sm">
+{% for user in usuarios %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span>💬 {{ user.username }}</span>
+        <a href="{% url 'mensajeria:chat_con_usuario' user.username %}" class="btn btn-primary btn-sm">
+           Iniciar chat
+        </a>
+    </li>
+{% empty %}
+    <li class="list-group-item">No hay usuarios disponibles.</li>
+{% endfor %}
+</ul>
+
+<h2 class="mb-4 mt-4">🔔 Notificaciones</h2>
+<table class="table table-sm table-bordered" id="tabla-notificaciones">
+    <thead>
+        <tr>
+            <th>Tipo</th>
+            <th>Mensaje</th>
+            <th>Fecha</th>
+            <th>Acción</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(";").map(c => c.trim());
+        for (const cookie of cookies) {
+            if (cookie.startsWith(name + "=")) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+const CSRF = getCookie("csrftoken");
+
+async function cargarNotificaciones() {
+    const tbody = document.querySelector("#tabla-notificaciones tbody");
+    try {
+        const res = await fetch("/mensajeria/ajax/notificaciones/");
+        if (!res.ok) return;
+        const data = await res.json();
+
+        data.notificaciones.forEach(n => {
+            if (document.querySelector(`[data-id-notif="${n.id}"]`)) return;
+
+            const tr = document.createElement("tr");
+            tr.dataset.idNotif = n.id;
+            tr.innerHTML = `
+                <td>${n.tipo}</td>
+                <td>${n.mensaje}</td>
+                <td>${n.fecha}</td>
+                <td><button class="btn btn-sm btn-success" onclick="marcarLeida(${n.id})">Marcar leída</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        console.log("Error cargando notificaciones:", err);
+    }
+}
+
+async function marcarLeida(id) {
+    try {
+        const res = await fetch(`/mensajeria/ajax/notificaciones/marcar/${id}/`, { 
+            method: "POST", 
+            headers: {"X-CSRFToken": CSRF} 
+        });
+        if (res.ok) {
+            const tr = document.querySelector(`[data-id-notif="${id}"]`);
+            if (tr) tr.remove();
+        }
+    } catch (err) {
+        console.log("Error al marcar como leída:", err);
+    }
+}
+
+cargarNotificaciones();
+setInterval(cargarNotificaciones, 5000);
+</script>
+
+{% endblock %}

@@ -18,7 +18,8 @@
     
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{% static 'css/custom.css' %}">
-    
+    <script src="{% static 'js/modals.js' %}"></script>
+
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -41,7 +42,113 @@
     
     <!-- Custom JS -->
     <script src="{% static 'js/custom.js' %}"></script>
-    
+
+    <!-- 🔊 Audio de notificación -->
+    <audio id="soundNotif" src="{% static 'sonidos/notificacion.mp3' %}" preload="auto"></audio>
+
+    <!-- 📌 Permiso para mostrar notificaciones -->
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            if (Notification.permission !== "granted") {
+                Notification.requestPermission();
+            }
+        });
+    </script>
+
+    <!-- 🔔 Sistema unificado de notificaciones -->
+    <script>
+    // CSRF helper
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+            const cookies = document.cookie.split(";").map(c => c.trim());
+            for (const cookie of cookies) {
+                if (cookie.startsWith(name + "=")) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const CSRF = getCookie("csrftoken");
+
+    // 🔊 Reproducir sonido
+    function reproducirNotificacion() {
+        const audio = document.getElementById("soundNotif");
+        if (audio) {
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+        }
+    }
+
+    // 🖥️ Crear notificación de escritorio
+    function mostrarNotificacion(titulo, cuerpo) {
+        if (Notification.permission === "granted") {
+            const noti = new Notification(titulo, {
+                body: cuerpo,
+                icon: "/static/icono_notificacion.png"
+            });
+            noti.onclick = () => window.open("/mensajeria/");
+        }
+    }
+
+    // 🔔 Revisar nuevas notificaciones y alertas
+    async function revisarNotificaciones() {
+        try {
+            const res = await fetch("/mensajeria/api/nuevas/");
+            if (!res.ok) return;
+            const data = await res.json();
+
+            if (data.nuevas > 0) {
+                reproducirNotificacion();
+                mostrarNotificacion("Tienes nuevas notificaciones", "Haz click para revisarlas.");
+            }
+
+            // Actualizar tabla de notificaciones si existe
+            const tbody = document.querySelector("#tabla-notificaciones tbody");
+            if (tbody && data.detalles) {
+                data.detalles.forEach(n => {
+                    if (document.querySelector(`[data-id-notif="${n.id}"]`)) return;
+
+                    const tr = document.createElement("tr");
+                    tr.dataset.idNotif = n.id;
+                    tr.innerHTML = `
+                        <td>${n.tipo}</td>
+                        <td>${n.mensaje}</td>
+                        <td>${n.fecha}</td>
+                        <td><button class="btn btn-sm btn-success" onclick="marcarLeida(${n.id})">Marcar leída</button></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+        } catch (e) {
+            console.log("Error obteniendo notificaciones", e);
+        }
+    }
+
+    // Marcar notificación como leída
+    async function marcarLeida(id) {
+        try {
+            const res = await fetch(`/mensajeria/ajax/notificaciones/marcar/${id}/`, { 
+                method: "POST", 
+                headers: {"X-CSRFToken": CSRF} 
+            });
+            if (res.ok) {
+                const tr = document.querySelector(`[data-id-notif="${id}"]`);
+                if (tr) tr.remove();
+            }
+        } catch (err) {
+            console.log("Error al marcar como leída:", err);
+        }
+    }
+
+    // Inicializar
+    setInterval(revisarNotificaciones, 15000); // cada 15s
+    document.addEventListener("DOMContentLoaded", revisarNotificaciones);
+    </script>
+
     {% block extra_js %}{% endblock %}
 </body>
 </html>

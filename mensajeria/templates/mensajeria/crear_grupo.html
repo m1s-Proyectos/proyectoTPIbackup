@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>➕ Crear nuevo grupo</h2>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label>Nombre del grupo</label>
+        <input class="form-control" name="nombre" required>
+    </div>
+
+    <div class="mb-3">
+        <label>Seleccionar postulantes</label>
+        <select class="form-control" name="postulantes" multiple size="8">
+            {% for p in postulantes %}
+                <option value="{{ p.id }}">{{ p.username }}</option>
+            {% endfor %}
+        </select>
+        <small class="text-muted">Mantén CTRL / CMD para seleccionar múltiples.</small>
+    </div>
+
+    <button class="btn btn-primary">Crear grupo</button>
+</form>
+
+{% endblock %}
